@@ -1,0 +1,67 @@
+---
+# Ingress for Local Development
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: abordworks-ingress
+  namespace: abordworks-local
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      more_set_headers "Access-Control-Allow-Origin: *";
+      more_set_headers "Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS";
+      more_set_headers "Access-Control-Allow-Headers: Content-Type, Authorization";
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: abordworks.local
+    http:
+      paths:
+      # FastAPI API routes
+      - path: /api(/|$)(.*)
+        pathType: Prefix
+        backend:
+          service:
+            name: web-service
+            port:
+              number: 8000
+      # Flower monitoring
+      - path: /flower(/|$)(.*)
+        pathType: Prefix
+        backend:
+          service:
+            name: flower-service
+            port:
+              number: 5555
+      # Grafana monitoring
+      - path: /grafana(/|$)(.*)
+        pathType: Prefix
+        backend:
+          service:
+            name: grafana-service
+            port:
+              number: 3000
+      # Prometheus metrics
+      - path: /prometheus(/|$)(.*)
+        pathType: Prefix
+        backend:
+          service:
+            name: prometheus-service
+            port:
+              number: 9090
+      # Health check
+      - path: /health
+        pathType: Exact
+        backend:
+          service:
+            name: web-service
+            port:
+              number: 8000
+      # API documentation
+      - path: /docs
+        pathType: Prefix
+        backend:
+          service:
+            name: web-service
+            port:
+              number: 8000

@@ -1,0 +1,40 @@
+
+name: Deploy FastAPI to EC2
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deploy to EC2
+        run: |
+          rsync -a \
+            --delete \
+            --exclude='.git/' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='*.pem' \
+            --exclude='.venv/' \
+            --exclude='venv/' \
+            --exclude='__pycache__/' \
+            "$GITHUB_WORKSPACE/" \
+            /home/ubuntu/aw_tracker/
+
+          cd /home/ubuntu/aw_tracker
+
+          sudo docker compose up -d --build --remove-orphans
+
+      - name: Check containers
+        run: sudo docker ps
